@@ -689,7 +689,7 @@ void payload(int duration) {
             } //Set failed login counter to 0
             password.reset(); //reset the guessed password to NULL
             session_attempts = 0;
-            if (!configmode) hidprint(HW_MODEL(UNLOCKED));
+            if (!configmode) hidprint(HW_MODEL(UNLOCKED), HID_SEND_TRIES_NOWAIT, HID_SEND_TIMEOUT_NOWAIT); // unsolicited: drop it rather than stall the loop
             SoftTimer.remove(&taskInitialized);
 #ifdef DEBUG
             Serial.println("UNLOCKED");
@@ -1289,10 +1289,10 @@ void sendInitialized(Task *me) {
                 hidprint(HW_MODEL(UNLOCKED));
             }
         } else {
-            hidprint("INITIALIZED-D");
+            hidprint("INITIALIZED-D", HID_SEND_TRIES_NOWAIT, HID_SEND_TIMEOUT_NOWAIT); // heartbeat: drop it rather than stall touch sensing
         }
     } else
-        hidprint("INITIALIZED");
+        hidprint("INITIALIZED", HID_SEND_TRIES_NOWAIT, HID_SEND_TIMEOUT_NOWAIT); // heartbeat: drop it rather than stall touch sensing
 #ifdef DEBUG
     Serial.println("INITIALIZED");
 #endif

@@ -215,21 +215,25 @@ static void endpoint0_stall(void)
 	USB0_ENDPT0 = USB_ENDPT_EPSTALL | USB_ENDPT_EPRXEN | USB_ENDPT_EPTXEN | USB_ENDPT_EPHSHK;
 }
 
-static uint8_t endpoint0_receive(uint8_t *data) {
+// Copies the OUT packet that just arrived on endpoint 0 into data, at most
+// maxlen bytes, and hands the packet buffer back to the USB module. Bytes past
+// maxlen are dropped. Returns the number of bytes copied.
+static uint8_t endpoint0_receive(uint8_t *data, uint16_t maxlen) {
 //9,26,46,f7,56
 
 uint8_t *inc=table[index(0,RX,ep0_rx_bdt_bank)].addr;
 uint32_t desc=table[index(0,RX,ep0_rx_bdt_bank)].desc;
 
-uint8_t size=(desc>>16);
-uint8_t origsize=size;
+uint16_t size=(desc>>16)&0x3FF;
+if (size > maxlen) size = maxlen;
+uint8_t copied=(uint8_t)size;
 
 while (size--) {*data++=*inc++;}
 
 table[index(0,RX,ep0_rx_bdt_bank)].desc=BDT_DESC(EP0_SIZE,ep0_rx_data_toggle);
 ep0_rx_data_toggle ^= 1;
 ep0_rx_bdt_bank ^= 1;
-return origsize;
+return copied;
 }
 
 
@@ -535,8 +539,10 @@ static void usb_setup(void)
 #if defined(SEREMU_INTERFACE) || defined(KEYBOARD_INTERFACE)
 	  case 0x0921: // HID SET_REPORT
 		if (setup.wLength) {
+			// A report is 8 bytes; a shorter one (keyboard LEDs) is taken
+			// as sent, and anything longer is cut off at 8.
 			ep0_rx_ptr=setBuffer;
-			ep0_rx_len=8;
+			ep0_rx_len=(setup.wLength < 8) ? setup.wLength : 8;
    		}
 		break;
 	  case 0x0A21: // HID SET_IDLE
@@ -598,7 +604,12 @@ static void usb_setup(void)
 			}
 			else if (getBuffer[8]) { // Already sent first C0
 				getBuffer[8]++;
-				data = keyboard_buffer + ((getBuffer[8]&0x0F)*8);
+				{
+					// packets 1..9 of the response, 8 bytes each
+					uint8_t n = getBuffer[8]&0x0F;
+					if (n > (sizeof(keyboard_buffer)/8)-1) n = (sizeof(keyboard_buffer)/8)-1;
+					data = keyboard_buffer + (n*8);
+				}
 			}
 			else if (keyboard_buffer[79] == 0xC9) {
 				getBuffer[8] = 0xA0; // 10 messages to send 
@@ -741,7 +752,7 @@ static void usb_control(uint32_t stat)
 		break;
 	case 0x01:  // OUT transaction received from host
 		if (ep0_rx_ptr) { //if there is a pending OUT transfer
-			uint8_t size=endpoint0_receive(ep0_rx_ptr); //receives current packet
+			uint8_t size=endpoint0_receive(ep0_rx_ptr, ep0_rx_len); //receives current packet, up to what is left of the report
 			ep0_rx_ptr+=size; //moves pointer ahead by received byte count
 			ep0_rx_len-=size; //decreases remaining transaction size by received byte count
 		if (!ep0_rx_len) { //if we've got the whole thing

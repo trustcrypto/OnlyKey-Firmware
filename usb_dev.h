@@ -135,6 +135,7 @@ void usb_init(void);
 void usb_init_serialnumber(void);
 void usb_isr(void);
 usb_packet_t *usb_rx(uint32_t endpoint);
+void usb_rx_drop_repeats(uint32_t endpoint, const uint8_t *header, uint32_t len);
 uint32_t usb_tx_byte_count(uint32_t endpoint);
 uint32_t usb_tx_packet_count(uint32_t endpoint);
 void usb_tx(uint32_t endpoint, usb_packet_t *packet);

@@ -457,6 +457,21 @@ void setup() {
 extern elapsedMillis idletimer;
 
 /*************************************/
+//Drop repeated OKCONNECT messages waiting for an unlock
+//A locked Classic does not read its USB input (a DUO reads one report a second),
+//and the OnlyKey App's lock screen sends OKCONNECT every few seconds. Those used
+//to take every USB buffer; the host then queued the rest and sent them after the
+//unlock, which left no buffer for the keyboard to type with. Other messages are
+//kept, as a request can span many reports. The first OKCONNECT is the one to
+//keep: set_time() adds the time since boot to the time in it.
+/*************************************/
+void drop_repeated_connects() {
+    static const uint8_t header[5] = {0xFF, 0xFF, 0xFF, 0xFF, OKCONNECT};
+    usb_rx_drop_repeats(RAWHID_RX_ENDPOINT, header, sizeof(header));
+    usb_rx_drop_repeats(RAWHID_RX_ENDPOINT2, header, sizeof(header));
+}
+
+/*************************************/
 //Main Loop, Read Key Press Using Capacitive Touch
 //Called every 50ms
 /*************************************/
@@ -508,6 +523,7 @@ void checkKey(Task *me) {
         }
     } else {
         integrityctr2++;
+        drop_repeated_connects();
     }
 
     if (configmode && unlocked && !isfade) {

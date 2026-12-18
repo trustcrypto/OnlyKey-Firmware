@@ -110,6 +110,7 @@
 #include "kinetis.h"
 //#include "HardwareSerial.h"
 #include "usb_mem.h"
+#include <string.h>
 
 // buffer descriptor table
 
@@ -852,6 +853,42 @@ usb_packet_t *usb_rx(uint32_t endpoint)
 	//serial_phex32(ret);
 	//serial_print("\n");
 	return ret;
+}
+
+// Free the unread packets that start with header, except the first of them.
+// All other packets stay queued, in order.
+void usb_rx_drop_repeats(uint32_t endpoint, const uint8_t *header, uint32_t len)
+{
+	usb_packet_t *p, *prev=NULL, *dropped=NULL;
+	int found=0;
+
+	endpoint--;
+	if (endpoint >= NUM_ENDPOINTS) return;
+	__disable_irq();
+	// prev->next is always the packet after the last one looked at: prev is
+	// that packet if it was kept, or its predecessor if it was dropped. prev is
+	// set after the first pass, as the first packet is always kept.
+	for (p = rx_first[endpoint]; p; p = prev->next) {
+		if (p->len >= len && memcmp(p->buf, header, len) == 0) {
+			if (found) {
+				prev->next = p->next;
+				if (!prev->next) rx_last[endpoint] = prev;
+				usb_rx_byte_count_data[endpoint] -= p->len;
+				p->next = dropped;
+				dropped = p;
+				continue;
+			}
+			found = 1;
+		}
+		prev = p;
+	}
+	__enable_irq();
+	// usb_free enables interrupts, so call it only now
+	while (dropped) {
+		p = dropped;
+		dropped = p->next;
+		usb_free(p);
+	}
 }
 
 static uint32_t usb_queue_byte_count(const usb_packet_t *p)

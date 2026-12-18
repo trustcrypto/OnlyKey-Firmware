@@ -40,10 +40,15 @@ The form and manner of this distribution makes it eligible for export under the 
 
 The following cryptographic software is included in this distribution:
 
-                      "MBED TLS PROJECT" - https://github.com/ARMmbed/mbedtls
+                      "MBED TLS PROJECT" - https://github.com/Mbed-TLS/mbedtls
                       "MICRO-ECC PROJECT" - https://github.com/kmackay/micro-ecc
                       "ARDUINOLIBS PROJECT" - https://rweather.github.io/arduinolibs/crypto.html
+                      "BEARSSL PROJECT" - https://www.bearssl.org/
+                      "TWEETNACL PROJECT" - https://tweetnacl.cr.yp.to/
+                      "CRYPTO-ALGORITHMS PROJECT" - https://github.com/B-Con/crypto-algorithms
                       "YUBICO-C PROJECT" - https://github.com/Yubico/yubico-c
+                      "MLKEM-NATIVE PROJECT" - https://github.com/pq-code-package/mlkem-native
+                      "MLDSA-NATIVE PROJECT" - https://github.com/pq-code-package/mldsa-native
 
 For more information on export restrictions see: http://www.apache.org/licenses/exports/
 
